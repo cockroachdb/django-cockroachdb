@@ -69,6 +69,10 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
             'SmallAutoField': 'SmallIntegerField',
         }
 
+    # Unlike PostgreSQL, CockroachDB doesn't need the result of CASE cast to
+    # the column's type in UPDATE.
+    requires_casted_case_in_updates = False
+
     # Not supported: https://github.com/cockroachdb/cockroach/issues/59567
     supports_non_deterministic_collations = False
 
@@ -239,7 +243,6 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
                 # https://github.com/cockroachdb/cockroach/issues/91396
                 'backends.tests.EscapingChecks.test_parameter_escaping',
                 'backends.tests.EscapingChecksDebug.test_parameter_escaping',
-                'composite_pk.test_update.CompositePKUpdateTests.test_bulk_update_comments',
                 'constraints.tests.CheckConstraintTests.test_database_default',
                 'expressions.tests.BasicExpressionsTests.test_annotate_values_filter',
                 'expressions_case.tests.CaseDocumentationExamples.test_lookup_example',
@@ -262,17 +265,6 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
                 'expressions_case.tests.CaseExpressionTests.test_update_generic_ip_address',
                 'lookup.tests.LookupQueryingTests.test_conditional_expression',
                 'ordering.tests.OrderingTests.test_order_by_constant_value',
-                'queries.test_bulk_update.BulkUpdateNoteTests.test_batch_size',
-                'queries.test_bulk_update.BulkUpdateNoteTests.test_max_batch_size',
-                'queries.test_bulk_update.BulkUpdateNoteTests.test_multiple_fields',
-                'queries.test_bulk_update.BulkUpdateNoteTests.test_simple',
-                'queries.test_bulk_update.BulkUpdateTests.test_custom_pk',
-                'queries.test_bulk_update.BulkUpdateTests.test_database_routing',
-                'queries.test_bulk_update.BulkUpdateTests.test_database_routing_batch_atomicity',
-                'queries.test_bulk_update.BulkUpdateTests.test_falsey_pk_value',
-                'queries.test_bulk_update.BulkUpdateTests.test_inherited_fields',
-                'queries.test_bulk_update.BulkUpdateTests.test_large_batch',
-                'queries.test_bulk_update.BulkUpdateTests.test_updated_rows_when_passing_duplicates',
                 'queries.test_q.QCheckTests.test_expression',
                 'queries.test_qs_combinators.QuerySetSetOperationTests.test_union_multiple_models_with_values_list_and_annotations',  # noqa
                 # psycopg.errors.IndeterminateDatatype: replace():
