@@ -6,6 +6,9 @@
 
 - Added support for `Field.db_comment` and `Meta.db_table_comment`.
 
+- Added support for `ValueRange` window frames with a fixed distance, e.g.
+  `ValueRange(start=-2, end=2)`.
+
 ## 6.1.1 - 2026-10-21
 
 - Indexes are now created on all `ForeignKey`\s. Before CockroachDB v20.2, the
