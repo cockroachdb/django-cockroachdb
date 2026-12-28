@@ -73,8 +73,8 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
     supports_non_deterministic_collations = False
 
     # Not supported: https://github.com/cockroachdb/cockroach/issues/97557
-    supports_uuid7_function = False
-    supports_uuid7_function_shift = False
+    supports_uuid7_function = property(operator.attrgetter('is_cockroachdb_27_1'))
+    supports_uuid7_function_shift = property(operator.attrgetter('is_cockroachdb_27_1'))
 
     test_collations = {
         # PostgresDatabaseFeatures uses 'sv-x-icu' for 'non_default' but
@@ -109,6 +109,10 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
     @cached_property
     def is_cockroachdb_26_4(self):
         return self.connection.cockroachdb_version >= (26, 4)
+
+    @cached_property
+    def is_cockroachdb_27_1(self):
+        return self.connection.cockroachdb_version >= (27, 1)
 
     @cached_property
     def django_test_expected_failures(self):

@@ -92,7 +92,7 @@ By default, CockroachDB sends the version of django-cockroachdb that you're
 using back to Cockroach Labs. To disable this, set
 `DISABLE_COCKROACHDB_TELEMETRY = True` in your Django settings.
 
-## Known issues and limitations in CockroachDB 26.4.x and earlier
+## Known issues and limitations in CockroachDB 27.1.x and earlier
 
 - CockroachDB [can't disable constraint checking](https://github.com/cockroachdb/cockroach/issues/19444),
   which means certain things in Django like forward references in fixtures
@@ -102,9 +102,6 @@ using back to Cockroach Labs. To disable this, set
 
    - [changing column type if it's part of a primary key](https://github.com/cockroachdb/cockroach/issues/172614)
    - dropping or changing a table's primary key
-
-- The [`UUIDV7`](https://github.com/cockroachdb/cockroach/issues/97557)
-  database function is unsupported.
 
 - `UniqueConstraint.nulls_distinct` [isn't supported](https://github.com/cockroachdb/cockroach/issues/115836).
 
@@ -135,6 +132,11 @@ using back to Cockroach Labs. To disable this, set
      - [overlaps_left (&<), overlaps_right (&>), overlaps_above (|&>),
        overlaps_below (&<|)](https://github.com/cockroachdb/cockroach/issues/57098)
      - [strictly_above (|>>), strictly_below (<<|)](https://github.com/cockroachdb/cockroach/issues/57095)
+
+## Known issues and limitations in CockroachDB 26.4.x and earlier
+
+- The [`UUIDV7`](https://github.com/cockroachdb/cockroach/issues/97557)
+  database function is unsupported.
 
 ## Known issues and limitations in CockroachDB 26.3.x and earlier
 
