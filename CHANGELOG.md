@@ -9,6 +9,9 @@
 - Fixed `QuerySet.bulk_update()` crash (`could not determine data type of
   placeholder`) when using server-side binding.
 
+- Added support for `ValueRange` window frames with a fixed distance, e.g.
+  `ValueRange(start=-2, end=2)`.
+
 ## 6.1.1 - 2026-10-21
 
 - Indexes are now created on all `ForeignKey`\s. Before CockroachDB v20.2, the
