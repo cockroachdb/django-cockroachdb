@@ -29,10 +29,6 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
     # https://www.cockroachlabs.com/docs/stable/known-limitations.html#schema-changes-within-transactions
     can_rollback_ddl = False
 
-    # Not supported: https://github.com/cockroachdb/cockroach/issues/17511
-    create_test_procedure_without_params_sql = None
-    create_test_procedure_with_int_param_sql = None
-
     # Sequences on AutoField don't begin (or reset) to 1 like other databases
     # due to use of DEFAULT unique_rowid().
     supports_sequence_reset = False
