@@ -76,6 +76,11 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
     supports_uuid7_function = False
     supports_uuid7_function_shift = False
 
+    # These two flags are incorrectly set on the PostgreSQL backend and are
+    # needed until Django 6.2 corrects them.
+    only_supports_unbounded_with_preceding_and_following = False
+    supports_frame_range_fixed_distance = True
+
     test_collations = {
         # PostgresDatabaseFeatures uses 'sv-x-icu' for 'non_default' but
         # CockroachDB doesn't introspect that properly:
