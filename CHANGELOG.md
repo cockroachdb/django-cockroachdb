@@ -15,6 +15,9 @@
 - Fixed invalid SQL when using tablespaces (e.g. `Meta.db_tablespace`). Since
   CockroachDB doesn't support them, they're now ignored.
 
+- Added support for virtual generated columns (`GeneratedField` with
+  `db_persist=False`) on CockroachDB < 26.3.
+
 ## 6.1.1 - 2026-10-21
 
 - Indexes are now created on all `ForeignKey`\s. Before CockroachDB v20.2, the

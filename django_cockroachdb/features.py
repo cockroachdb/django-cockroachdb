@@ -75,6 +75,10 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
     # Not supported: https://github.com/cockroachdb/cockroach/issues/59567
     supports_non_deterministic_collations = False
 
+    # The PostgreSQL backend requires PostgreSQL 18, but CockroachDB < 26.3
+    # reports an older version.
+    supports_virtual_generated_columns = True
+
     # Not supported: https://github.com/cockroachdb/cockroach/issues/97557
     supports_uuid7_function = False
     supports_uuid7_function_shift = False
