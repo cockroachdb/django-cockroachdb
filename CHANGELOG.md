@@ -12,6 +12,9 @@
 - Added support for `ValueRange` window frames with a fixed distance, e.g.
   `ValueRange(start=-2, end=2)`.
 
+- Fixed invalid SQL when using tablespaces (e.g. `Meta.db_tablespace`). Since
+  CockroachDB doesn't support them, they're now ignored.
+
 ## 6.1.1 - 2026-10-21
 
 - Indexes are now created on all `ForeignKey`\s. Before CockroachDB v20.2, the

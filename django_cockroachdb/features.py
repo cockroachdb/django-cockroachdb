@@ -73,6 +73,9 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
     # the column's type in UPDATE.
     requires_casted_case_in_updates = False
 
+    # Not supported: https://github.com/cockroachdb/cockroach/issues/54113
+    supports_tablespaces = False
+
     # Not supported: https://github.com/cockroachdb/cockroach/issues/59567
     supports_non_deterministic_collations = False
 
