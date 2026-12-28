@@ -75,6 +75,11 @@ class DatabaseOperations(PostgresDatabaseOperations):
             prefix += ' (%s)' % ', '.join(extra)
         return prefix
 
+    def tablespace_sql(self, tablespace, inline=False):
+        # Tablespaces aren't supported:
+        # https://github.com/cockroachdb/cockroach/issues/54113
+        return ''
+
     def execute_sql_flush(self, sql_list):
         # Retry TRUNCATE if it fails with a serialization error.
         num_retries = 10
