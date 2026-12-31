@@ -4,7 +4,6 @@ from django.db.backends.base.schema import BaseDatabaseSchemaEditor
 from django.db.backends.postgresql.schema import (
     DatabaseSchemaEditor as PostgresDatabaseSchemaEditor,
 )
-from django.db.backends.utils import strip_quotes
 
 
 class DatabaseSchemaEditor(PostgresDatabaseSchemaEditor):
@@ -140,33 +139,12 @@ class DatabaseSchemaEditor(PostgresDatabaseSchemaEditor):
             ):
                 using_sql += f" {collate_sql}"
             self.sql_alter_column_type += using_sql
-        new_internal_type = new_field.get_internal_type()
-        old_internal_type = old_field.get_internal_type()
-        # Make ALTER TYPE with AutoField make sense.
-        auto_field_types = {'AutoField', 'BigAutoField', 'SmallAutoField'}
-        old_is_auto = old_internal_type in auto_field_types
-        new_is_auto = new_internal_type in auto_field_types
-        if new_is_auto and not old_is_auto:
-            column = strip_quotes(new_field.column)
-            return (
-                (
-                    self.sql_alter_column_type % {
-                        "column": self.quote_name(column),
-                        "type": new_type,
-                        "collation": "",
-                    },
-                    [],
-                ),
-                # The PostgreSQL backend manages the column's identity here but
-                # this isn't applicable on CockroachDB because unique_rowid()
-                # is used instead.
-                [],
-            )
-        else:
-            return BaseDatabaseSchemaEditor._alter_column_type_sql(
-                self, model, old_field, new_field, new_type,
-                old_collation, new_collation,
-            )
+        # Skip to the base class to avoid the PostgreSQL backend's management of
+        # the column's identity. This isn't applicable on CockroachDB because
+        # unique_rowid() is used instead.
+        return BaseDatabaseSchemaEditor._alter_column_type_sql(
+            self, model, old_field, new_field, new_type, old_collation, new_collation,
+        )
 
     # AutoField and IntegerField variants (and foreign keys to any of them) are
     # all stored as the same 64-bit integer type, so a change between them
