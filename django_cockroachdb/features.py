@@ -7,7 +7,7 @@ from django.db.backends.postgresql.features import (
 
 
 class DatabaseFeatures(PostgresDatabaseFeatures):
-    minimum_database_version = (24, 3)
+    minimum_database_version = (25, 2)
 
     # Cloning databases doesn't speed up tests.
     # https://github.com/cockroachdb/django-cockroachdb/issues/206
@@ -28,10 +28,6 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
     # There are limitations on having DDL statements in a transaction:
     # https://www.cockroachlabs.com/docs/stable/known-limitations.html#schema-changes-within-transactions
     can_rollback_ddl = False
-
-    # Not supported: https://github.com/cockroachdb/cockroach/issues/17511
-    create_test_procedure_without_params_sql = None
-    create_test_procedure_with_int_param_sql = None
 
     # Sequences on AutoField don't begin (or reset) to 1 like other databases
     # due to use of DEFAULT unique_rowid().
@@ -69,8 +65,19 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
             'SmallAutoField': 'SmallIntegerField',
         }
 
+    # Unlike PostgreSQL, CockroachDB doesn't need the result of CASE cast to
+    # the column's type in UPDATE.
+    requires_casted_case_in_updates = False
+
+    # Not supported: https://github.com/cockroachdb/cockroach/issues/54113
+    supports_tablespaces = False
+
     # Not supported: https://github.com/cockroachdb/cockroach/issues/59567
     supports_non_deterministic_collations = False
+
+    # The PostgreSQL backend requires PostgreSQL 18, but CockroachDB < 26.3
+    # reports an older version.
+    supports_virtual_generated_columns = True
 
     # Not supported: https://github.com/cockroachdb/cockroach/issues/97557
     supports_uuid7_function = False
@@ -85,14 +92,6 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
         # Not supported: https://github.com/cockroachdb/cockroach/issues/111091
         'virtual': None,
     }
-
-    @cached_property
-    def is_cockroachdb_25_1(self):
-        return self.connection.cockroachdb_version >= (25, 1)
-
-    @cached_property
-    def is_cockroachdb_25_2(self):
-        return self.connection.cockroachdb_version >= (25, 2)
 
     @cached_property
     def is_cockroachdb_25_4(self):
@@ -205,6 +204,16 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
             # is used, e.g. LOWER(name):
             # https://github.com/cockroachdb/cockroach/issues/107516
             'distinct_on_fields.tests.DistinctOnTests.test_distinct_on_duplicated_selected_transforms',
+            # expected STORED COMPUTED COLUMN expression to have type
+            # decimal, but 'pink + pink' has type int
+            'migrations.test_operations.OperationTests.test_generated_field_changes_output_field',
+            # aggregate with both DISTINCT and ORDER BY not supported:
+            # https://github.com/cockroachdb/cockroach/issues/43237
+            'aggregation.tests.AggregateTestCase.test_string_agg_distinct_with_order_by',
+            # DISTINCT ON doesn't work with expressions when NULLS
+            # FIRST/LAST is used, e.g. LOWER(name):
+            # https://github.com/cockroachdb/cockroach/issues/107516
+            'distinct_on_fields.tests.DistinctOnTests.test_distinct_on_duplicated_selected_transforms',
         })
         if not self.is_cockroachdb_26_4:
             expected_failures.update({
@@ -227,19 +236,12 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
                 'aggregation.tests.AggregateTestCase.test_bit_xor_on_only_false_values',
                 'aggregation.tests.AggregateTestCase.test_bit_xor_on_only_true_values',
             })
-        if self.is_cockroachdb_25_1:
-            expected_failures.update({
-                # expected STORED COMPUTED COLUMN expression to have type
-                # decimal, but 'pink + pink' has type int
-                'migrations.test_operations.OperationTests.test_generated_field_changes_output_field',
-            })
         if self.uses_server_side_binding:
             expected_failures.update({
                 # could not determine data type of placeholder:
                 # https://github.com/cockroachdb/cockroach/issues/91396
                 'backends.tests.EscapingChecks.test_parameter_escaping',
                 'backends.tests.EscapingChecksDebug.test_parameter_escaping',
-                'composite_pk.test_update.CompositePKUpdateTests.test_bulk_update_comments',
                 'constraints.tests.CheckConstraintTests.test_database_default',
                 'expressions.tests.BasicExpressionsTests.test_annotate_values_filter',
                 'expressions_case.tests.CaseDocumentationExamples.test_lookup_example',
@@ -262,17 +264,6 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
                 'expressions_case.tests.CaseExpressionTests.test_update_generic_ip_address',
                 'lookup.tests.LookupQueryingTests.test_conditional_expression',
                 'ordering.tests.OrderingTests.test_order_by_constant_value',
-                'queries.test_bulk_update.BulkUpdateNoteTests.test_batch_size',
-                'queries.test_bulk_update.BulkUpdateNoteTests.test_max_batch_size',
-                'queries.test_bulk_update.BulkUpdateNoteTests.test_multiple_fields',
-                'queries.test_bulk_update.BulkUpdateNoteTests.test_simple',
-                'queries.test_bulk_update.BulkUpdateTests.test_custom_pk',
-                'queries.test_bulk_update.BulkUpdateTests.test_database_routing',
-                'queries.test_bulk_update.BulkUpdateTests.test_database_routing_batch_atomicity',
-                'queries.test_bulk_update.BulkUpdateTests.test_falsey_pk_value',
-                'queries.test_bulk_update.BulkUpdateTests.test_inherited_fields',
-                'queries.test_bulk_update.BulkUpdateTests.test_large_batch',
-                'queries.test_bulk_update.BulkUpdateTests.test_updated_rows_when_passing_duplicates',
                 'queries.test_q.QCheckTests.test_expression',
                 'queries.test_qs_combinators.QuerySetSetOperationTests.test_union_multiple_models_with_values_list_and_annotations',  # noqa
                 # psycopg.errors.IndeterminateDatatype: replace():
@@ -294,29 +285,23 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
                 'aggregation.tests.AggregateTestCase.test_aggregation_default_passed_another_aggregate',
                 # could not parse "@" as type timestamptz: parsing as type timestamp: empty or blank input
                 "aggregation.tests.AggregateTestCase.test_string_agg_order_by",
+                # psycopg.errors.IndeterminateDatatype: could not determine
+                # data type of placeholder $1
+                'expressions_case.tests.CaseExpressionTests.test_filter_with_expression_as_condition',
+                # concat(): error type checking resolved expression::
+                # could not determine data type of placeholder $1
+                'aggregation_regress.tests.AggregationTests.test_aggregate_group_by_unseen_columns_unmanaged',
+                'db_functions.text.test_concat.ConcatTests.test_many',
+                'db_functions.text.test_concat.ConcatTests.test_mixed_char_text',
+                'db_functions.text.test_replace.ReplaceTests.test_replace_expression',
+                'expressions.tests.BasicExpressionsTests.test_slicing_of_f_expression_with_annotated_expression',
+                'filtered_relation.tests.FilteredRelationTests.test_condition_with_func_and_lookup_outside_relation_name',  # noqa
+                'select_for_update.tests.SelectForUpdateTests.test_for_update_of_values_list',
             })
             if not self.is_cockroachdb_26_3:
                 expected_failures.update({
                     # InvalidParameterValue: unsupported binary operator: <int4> / <float>
                     'queries.tests.Ticket23605Tests.test_ticket_23605',
-                })
-            if self.is_cockroachdb_25_1:
-                expected_failures.update({
-                    # psycopg.errors.IndeterminateDatatype: could not determine
-                    # data type of placeholder $1
-                    'expressions_case.tests.CaseExpressionTests.test_filter_with_expression_as_condition',
-                })
-            if self.is_cockroachdb_25_2:
-                expected_failures.update({
-                    # concat(): error type checking resolved expression::
-                    # could not determine data type of placeholder $1
-                    'aggregation_regress.tests.AggregationTests.test_aggregate_group_by_unseen_columns_unmanaged',
-                    'db_functions.text.test_concat.ConcatTests.test_many',
-                    'db_functions.text.test_concat.ConcatTests.test_mixed_char_text',
-                    'db_functions.text.test_replace.ReplaceTests.test_replace_expression',
-                    'expressions.tests.BasicExpressionsTests.test_slicing_of_f_expression_with_annotated_expression',
-                    'filtered_relation.tests.FilteredRelationTests.test_condition_with_func_and_lookup_outside_relation_name',  # noqa
-                    'select_for_update.tests.SelectForUpdateTests.test_for_update_of_values_list',
                 })
         elif not self.is_cockroachdb_26_3:
             expected_failures.update({
@@ -361,16 +346,6 @@ class DatabaseFeatures(PostgresDatabaseFeatures):
                 'admin_views.test_multidb.ViewOnSiteTests.test_contenttype_in_separate_db',
             },
         })
-        if not self.is_cockroachdb_25_1:
-            skips.update({
-                # https://github.com/cockroachdb/cockroach/issues/47137
-                # These tests only fail sometimes, e.g.
-                # https://github.com/cockroachdb/cockroach/issues/65691
-                'ALTER COLUMN fails if previous asynchronous ALTER COLUMN has not finished.': {
-                    'schema.tests.SchemaTests.test_alter_field_db_collation',
-                    'schema.tests.SchemaTests.test_alter_field_type_and_db_collation',
-                },
-            })
         if self.is_cockroachdb_25_4 and not self.is_cockroachdb_26_1:
             skips.update({
                 # Error truncating hundreds of tables:

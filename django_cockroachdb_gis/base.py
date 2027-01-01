@@ -15,8 +15,3 @@ class DatabaseWrapper(CockroachDatabaseWrapper, PostGISDatabaseWrapper):
     features_class = DatabaseFeatures
     introspection_class = DatabaseIntrospection
     ops_class = DatabaseOperations
-
-    def __init__(self, *args, **kwargs):
-        # Skip PostGISDatabaseWrapper.__init__() to work around
-        # https://code.djangoproject.com/ticket/34344.
-        CockroachDatabaseWrapper.__init__(self, *args, **kwargs)
